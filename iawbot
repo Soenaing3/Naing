@@ -1,0 +1,51 @@
+async def stop_tag(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    stop_mentions[update.effective_chat.id] = True
+    await update.message.reply_text("🛑 Tag ခေါ်ခြင်းကို ရပ်တန့်လိုက်ပါပြီ။")
+
+
+# လူစာရင်းမှတ်ရန်
+async def monitor(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat_id = update.effective_chat.id
+    user = update.effective_user
+
+    if chat_id not in user_data:
+        user_data[chat_id] = set()
+
+    if user and not user.is_bot:
+        user_data[chat_id].add(
+            f'<a href="tg://user?id={user.id}">{user.first_name}</a>'
+        )
+
+
+if __name__ == '__main__':
+    from telegram.ext import ChatMemberHandler
+
+    app = ApplicationBuilder().token(TOKEN).build()
+
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("help", help_command))
+    app.add_handler(CommandHandler(["all", "everyone", "call"], tag_all))
+    app.add_handler(CommandHandler("stop", stop_tag))
+
+    # Admin promote detect
+    app.add_handler(
+        ChatMemberHandler(on_promote, ChatMemberHandler.MY_CHAT_MEMBER)
+    )
+
+    app.add_handler(
+        CallbackQueryHandler(
+            lambda u, c: u.callback_query.message.delete()
+            if u.callback_query.data == "close_help"
+            else None
+        )
+    )
+
+    app.add_handler(
+        MessageHandler(
+            filters.ChatType.GROUPS & filters.TEXT & (~filters.COMMAND),
+            monitor
+        )
+    )
+
+    print("Bot Upgrade အောင်မြင်ပါသည်။ Admin စစ်ဆေးမှုစနစ် ပါဝင်လာပါပြီ...")
+    app.run_polling()
